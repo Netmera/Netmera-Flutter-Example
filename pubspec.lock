@@ -324,10 +324,10 @@ packages:
     dependency: "direct main"
     description:
       name: netmera_flutter_sdk
-      sha256: "0c0b414f5d36bbee89abf51fddb25260ad0bc7c601fc7b5a68a4e047ebd41a26"
+      sha256: "0a5647be47e9f92e68da38025d22a37385193f058c4943fc1fb38036049a401d"
       url: "https://pub.dev"
     source: hosted
-    version: "3.3.0"
+    version: "3.3.1-beta01"
   path:
     dependency: transitive
     description:
