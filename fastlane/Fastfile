@@ -112,12 +112,10 @@ platform :android do
     notes = options[:notes].to_s.strip.empty? ? "netmera_flutter_sdk #{version[:full]}" : options[:notes]
 
     set_android_version(version[:full], 1)
-    flutter_pub_get
-    gradle(
-      task: "assemble",
-      build_type: "Release",
-      project_dir: "#{ANDROID_DIR}/"
-    )
+    # Build through flutter, not gradle directly: `flutter pub get` writes GeneratedPluginRegistrant
+    # with dev_dependencies (integration_test, patrol), which a plain gradle release build cannot
+    # compile. `flutter build` regenerates it without them. Output path is unchanged.
+    Dir.chdir(ROOT) { sh("flutter build apk --release") }
     firebase_app_distribution(
       app: FIREBASE_ANDROID_APP,
       apk_path: ANDROID_APK_PATH,
