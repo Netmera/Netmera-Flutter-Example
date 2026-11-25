@@ -227,8 +227,8 @@ You should add the pods to the top of the `Podfile` as below.
 
 ```
 // For receiving Media Push, you must add Netmera pods to top of your Podfile.
-pod 'NetmeraNotificationServiceExtension', "4.26.0"
-pod "NetmeraNotificationContentExtension", "4.26.0"
+pod 'NetmeraNotificationServiceExtension', "4.30.0"
+pod "NetmeraNotificationContentExtension", "4.30.0"
 ```
 
 5) In order to use the widget URL callback, add these lines into `AppDelegate.swift` file.
