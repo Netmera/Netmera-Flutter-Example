@@ -54,7 +54,7 @@ android {
         minSdkVersion flutter.minSdkVersion
         targetSdkVersion 36
         versionCode 1
-        versionName "3.3.1-beta01"
+        versionName "3.4.0-beta01"
 
         buildConfigField "String", "GCM_SENDER_ID", "\"" + getGCMSenderId() + "\""
         buildConfigField "String", "HMS_SENDER_ID", "\"" + getHMSSenderId() + "\""
