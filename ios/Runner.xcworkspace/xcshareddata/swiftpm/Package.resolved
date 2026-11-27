@@ -149,8 +149,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Netmera/swift-sdk",
       "state" : {
-        "revision" : "3b9f27a013668c1f67202128dc3f75f0fd529b0c",
-        "version" : "4.30.0"
+        "revision" : "1470c1171f7c72fff48ab649da81cdfa7e97bcf3",
+        "version" : "4.31.0"
       }
     }
   ],
