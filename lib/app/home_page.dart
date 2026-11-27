@@ -5,6 +5,7 @@ import 'package:netmera_flutter_example/features/events/events_page.dart';
 import 'package:netmera_flutter_example/features/inbox/inbox_page.dart';
 import 'package:netmera_flutter_example/features/location/location_page.dart';
 import 'package:netmera_flutter_example/features/notification/notification_page.dart';
+import 'package:netmera_flutter_example/features/remote_config/remote_config_page.dart';
 import 'package:netmera_flutter_example/features/user/coupons_page.dart';
 import 'package:netmera_flutter_example/features/user/user_identify_page.dart';
 import 'package:netmera_flutter_example/features/user/user_settings_page.dart';
@@ -116,6 +117,13 @@ class HomePage extends StatelessWidget {
       subtitle:
           'To manage location authorization status and location-based features.',
       builder: (_) => const LocationPage(),
+    ),
+    MenuEntry.page(
+      id: 'remoteConfig',
+      title: 'Remote Config',
+      subtitle:
+          'To read cached and fetched remote config variables and observe SDK-initiated updates.',
+      builder: (_) => const RemoteConfigPage(),
     ),
     MenuEntry.page(
       id: 'deviceInfo',
