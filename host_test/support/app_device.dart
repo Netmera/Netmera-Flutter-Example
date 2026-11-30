@@ -16,20 +16,26 @@ abstract class AppDevice {
   factory AppDevice.fromEnvironment() {
     const device = String.fromEnvironment('HOST_TEST_DEVICE');
     const app = String.fromEnvironment('HOST_TEST_APP');
-    if (device.isEmpty || app.isEmpty) {
+    const alternateApp = String.fromEnvironment('HOST_TEST_ALTERNATE_APP');
+    if (device.isEmpty || app.isEmpty || alternateApp.isEmpty) {
       throw StateError(
         'Run through tool/run_integration_tests.sh <device-id> host_test',
       );
     }
     return app.endsWith('.apk')
-        ? _AndroidDevice(device, app)
-        : _IosSimulator(device, app);
+        ? _AndroidDevice(device, app, alternateApp)
+        : _IosSimulator(device, app, alternateApp);
   }
 
   bool get isIos;
 
   /// Removes the app with its data and installs it again.
   Future<void> installClean();
+
+  /// Installs the app over the current one and keeps its data, like an
+  /// update. [alternate] is the build whose base URL is
+  /// `tool/run_integration_tests.sh`'s alternate URL.
+  Future<void> installOver({bool alternate = false});
 
   Future<void> grantPushPermission();
 
@@ -59,10 +65,11 @@ abstract class AppDevice {
 }
 
 class _AndroidDevice implements AppDevice {
-  _AndroidDevice(this.serial, this.apk);
+  _AndroidDevice(this.serial, this.apk, this.alternateApk);
 
   final String serial;
   final String apk;
+  final String alternateApk;
 
   @override
   bool get isIos => false;
@@ -72,6 +79,10 @@ class _AndroidDevice implements AppDevice {
     await _adb(['uninstall', _appId], check: false);
     await _adb(['install', apk]);
   }
+
+  @override
+  Future<void> installOver({bool alternate = false}) =>
+      _adb(['install', '-r', alternate ? alternateApk : apk]);
 
   @override
   Future<void> grantPushPermission() => _adb([
@@ -185,10 +196,11 @@ class _AndroidDevice implements AppDevice {
 }
 
 class _IosSimulator implements AppDevice {
-  _IosSimulator(this.udid, this.app);
+  _IosSimulator(this.udid, this.app, this.alternateApp);
 
   final String udid;
   final String app;
+  final String alternateApp;
 
   @override
   bool get isIos => true;
@@ -198,6 +210,10 @@ class _IosSimulator implements AppDevice {
     await _simctl(['uninstall', udid, _appId], check: false);
     await _simctl(['install', udid, app]);
   }
+
+  @override
+  Future<void> installOver({bool alternate = false}) =>
+      _simctl(['install', udid, alternate ? alternateApp : app]);
 
   @override
   Future<void> grantPushPermission() => throw UnsupportedError(
