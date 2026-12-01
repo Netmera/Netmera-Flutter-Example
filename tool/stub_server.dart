@@ -24,6 +24,7 @@ Future<void> main(List<String> args) async {
   // its own request.
   server.listen((request) async {
     final response = request.response..headers.contentType = ContentType.json;
+    Map<String, Object?>? recorded;
     try {
       final bytes = await request.fold<List<int>>(
         [],
@@ -60,13 +61,15 @@ Future<void> main(List<String> args) async {
         request.headers.forEach(
           (name, values) => headers[name] = values.join(','),
         );
-        requests.add({
+        recorded = <String, Object?>{
           'method': request.method,
           'path': path,
           'query': request.uri.query,
           'headers': headers,
           'body': body,
-        });
+          'answered': false,
+        };
+        requests.add(recorded);
         final stubbed = responses.entries
             .where((entry) => path.contains(entry.key))
             .map((entry) => entry.value)
@@ -85,6 +88,7 @@ Future<void> main(List<String> args) async {
     }
     try {
       await response.close();
+      recorded?['answered'] = true;
     } on IOException {
       // The app was killed while its response was held back.
     }

@@ -13,13 +13,18 @@ class RecordedRequest {
       path = json['path'] as String,
       query = json['query'] as String,
       headers = Map<String, String>.from(json['headers'] as Map),
-      body = json['body'] as String;
+      body = json['body'] as String,
+      answered = json['answered'] as bool;
 
   final String method;
   final String path;
   final String query;
   final Map<String, String> headers;
   final String body;
+
+  /// Whether the stub has sent the response, which a delayed response holds
+  /// back.
+  final bool answered;
 
   Object? get jsonBody => body.isEmpty ? null : jsonDecode(body);
 
@@ -84,6 +89,13 @@ class StubClient {
   /// Number of requests recorded so far. Pass it to [waitForRequest] as
   /// `after` to ignore requests sent before the step under test.
   Future<int> requestCount() async => (await requests()).length;
+
+  /// Number of requests to [pathContains] recorded after [after].
+  Future<int> count(String pathContains, {int after = 0}) async =>
+      (await requests())
+          .skip(after)
+          .where((request) => request.path.contains(pathContains))
+          .length;
 
   /// Waits for a request to [pathContains] that also matches [where].
   Future<RecordedRequest> waitForRequest(

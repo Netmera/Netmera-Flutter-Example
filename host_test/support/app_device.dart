@@ -39,6 +39,9 @@ abstract class AppDevice {
 
   Future<void> grantPushPermission();
 
+  /// Turns notifications off, as a user would in Settings.
+  Future<void> revokePushPermission();
+
   /// Works before launch and, like a change in Settings, while the app runs.
   Future<void> grantLocation(LocationPermission permission);
 
@@ -85,13 +88,15 @@ class _AndroidDevice implements AppDevice {
       _adb(['install', '-r', alternate ? alternateApk : apk]);
 
   @override
-  Future<void> grantPushPermission() => _adb([
-    'shell',
-    'pm',
-    'grant',
-    _appId,
-    'android.permission.POST_NOTIFICATIONS',
-  ]);
+  Future<void> grantPushPermission() =>
+      _adb(['shell', 'pm', 'grant', _appId, _postNotifications]);
+
+  // Revoking a runtime permission also stops the app.
+  @override
+  Future<void> revokePushPermission() =>
+      _adb(['shell', 'pm', 'revoke', _appId, _postNotifications]);
+
+  static const _postNotifications = 'android.permission.POST_NOTIFICATIONS';
 
   @override
   Future<void> grantLocation(LocationPermission permission) async {
@@ -215,10 +220,22 @@ class _IosSimulator implements AppDevice {
   Future<void> installOver({bool alternate = false}) =>
       _simctl(['install', udid, alternate ? alternateApp : app]);
 
+  // simctl privacy has no notification service; applesimutils (also used by
+  // Detox) writes the permission and restarts SpringBoard.
   @override
-  Future<void> grantPushPermission() => throw UnsupportedError(
-    'simctl privacy cannot grant notification permission',
-  );
+  Future<void> grantPushPermission() => _setNotifications('YES');
+
+  @override
+  Future<void> revokePushPermission() => _setNotifications('NO');
+
+  Future<void> _setNotifications(String value) => _run('applesimutils', [
+    '--byId',
+    udid,
+    '--bundle',
+    _appId,
+    '--setPermissions',
+    'notifications=$value',
+  ], check: true);
 
   @override
   Future<void> grantLocation(LocationPermission permission) => _simctl([
