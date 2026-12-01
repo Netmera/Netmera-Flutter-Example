@@ -48,9 +48,17 @@ class StubClient {
 
   Future<void> reset() => _post('/__stub/reset', {});
 
-  /// Responses to paths containing [pathContains] return [body] instead of `{}`.
-  Future<void> stubResponse(String pathContains, Object body) =>
-      _post('/__stub/responses', {'pathContains': pathContains, 'body': body});
+  /// Responses to paths containing [pathContains] return [body] instead of `{}`
+  /// and are held back for [delay].
+  Future<void> stubResponse(
+    String pathContains,
+    Object body, {
+    Duration delay = Duration.zero,
+  }) => _post('/__stub/responses', {
+    'pathContains': pathContains,
+    'body': body,
+    'delayMs': delay.inMilliseconds,
+  });
 
   /// Responses to paths containing [pathContains] get [status] and are held
   /// back for [delay].

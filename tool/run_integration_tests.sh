@@ -99,17 +99,27 @@ if [[ "$TARGET" == patrol_test* ]]; then
   exit $STATUS
 elif [[ "$TARGET" == host_test* ]]; then
   # Host-side tests that install, launch and kill a prebuilt app themselves.
+  # A second build reaches the same stub under another base URL, which the SDK
+  # treats as a changed app URL.
+  ALTERNATE_DART_DEFINE="--dart-define=NETMERA_TEST_BASE_URL=http://localhost:$PORT"
+  mkdir -p build/host_test
   if $ANDROID; then
+    flutter build apk --debug "$ALTERNATE_DART_DEFINE"
+    cp build/app/outputs/flutter-apk/app-debug.apk build/host_test/alternate.apk
+    ALTERNATE_APP=build/host_test/alternate.apk
     flutter build apk --debug "$DART_DEFINE"
     APP=build/app/outputs/flutter-apk/app-debug.apk
   else
+    flutter build ios --simulator --debug "$ALTERNATE_DART_DEFINE"
+    rsync -a --delete build/ios/iphonesimulator/Runner.app/ build/host_test/alternate.app/
+    ALTERNATE_APP=build/host_test/alternate.app
     flutter build ios --simulator --debug "$DART_DEFINE"
     APP=build/ios/iphonesimulator/Runner.app
   fi
   # The files share one device and stub server, so they run one at a time.
   flutter test "$TARGET" --concurrency=1 \
     --dart-define=HOST_TEST_DEVICE="$DEVICE" --dart-define=HOST_TEST_APP="$APP" \
-    --dart-define=HOST_TEST_ADB="$ADB"
+    --dart-define=HOST_TEST_ALTERNATE_APP="$ALTERNATE_APP" --dart-define=HOST_TEST_ADB="$ADB"
 else
   flutter test "$TARGET" -d "$DEVICE" "$DART_DEFINE"
 fi
