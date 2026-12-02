@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 const _appId = 'com.netmera.demo.flutter';
@@ -61,7 +62,26 @@ abstract class AppDevice {
 
   Future<void> kill();
 
+  /// Ends the process of the app in the background, as the system does for
+  /// an app it needs the memory of. Android does not deliver FCM messages to
+  /// an app [kill] force-stopped.
+  Future<void> endInBackground();
+
   Future<void> sendToBackground();
+
+  /// Delivers a Netmera push with the [netmera] payload (`_nm`). Android gets
+  /// it as an FCM message through the debug build's TestFcmReceiver, which
+  /// passes it to the Firebase Messaging plugin as Google Play services
+  /// would; the iOS simulator gets an APNs payload through `simctl push`.
+  /// [mutableContent] is iOS only.
+  Future<void> receivePush(
+    Map<String, Object?> netmera, {
+    required String title,
+    bool mutableContent = false,
+  });
+
+  /// Android only: whether the app shows a notification titled [title].
+  Future<bool> showsNotification(String title);
 
   /// Brings the running app back without restarting it.
   Future<void> bringToForeground();
@@ -169,23 +189,82 @@ class _AndroidDevice implements AppDevice {
   Future<void> _location(List<String> args, {bool check = true}) =>
       _adb(['shell', 'cmd', 'location', 'providers', ...args], check: check);
 
+  // The app has a second launcher activity (NetmeraConfigActivity), so the
+  // main one is named.
   @override
   Future<void> launch() => _adb([
     'shell',
-    'monkey',
-    '-p',
-    _appId,
+    'am',
+    'start',
+    '-a',
+    'android.intent.action.MAIN',
     '-c',
     'android.intent.category.LAUNCHER',
-    '1',
+    '-n',
+    '$_appId/.MainActivity',
   ]);
 
   @override
   Future<void> kill() => _adb(['shell', 'am', 'force-stop', _appId]);
 
   @override
+  Future<void> endInBackground() async {
+    await sendToBackground();
+    // Ends the process without marking the app stopped. `am kill` skips a
+    // process that has just left the foreground.
+    final pid = await _adbOutput(['shell', 'pidof', _appId]);
+    await _adb(['shell', 'run-as', _appId, 'kill', '-9', pid]);
+    final deadline = DateTime.now().add(const Duration(seconds: 10));
+    while (await _isRunning()) {
+      if (DateTime.now().isAfter(deadline)) {
+        throw StateError('The app process did not end');
+      }
+      await Future<void>.delayed(const Duration(milliseconds: 250));
+    }
+  }
+
+  Future<bool> _isRunning() async =>
+      (await _adbOutput(['shell', 'pidof', _appId], check: false)).isNotEmpty;
+
+  @override
   Future<void> sendToBackground() =>
       _adb(['shell', 'input', 'keyevent', 'KEYCODE_HOME']);
+
+  @override
+  Future<void> receivePush(
+    Map<String, Object?> netmera, {
+    required String title,
+    bool mutableContent = false,
+  }) {
+    final nm = {
+      ...netmera,
+      'ps': {'ctitle': title, 'ctext': 'Body'},
+    };
+    return _adb([
+      'shell',
+      'am',
+      'broadcast',
+      '-n',
+      '$_appId/.TestFcmReceiver',
+      '--es',
+      'from',
+      '0000000000',
+      '--es',
+      'google.message_id',
+      '${DateTime.now().microsecondsSinceEpoch}',
+      '--es',
+      '_nm',
+      "'${jsonEncode(nm).replaceAll("'", r"'\''")}'",
+    ]);
+  }
+
+  @override
+  Future<bool> showsNotification(String title) async => (await _adbOutput([
+    'shell',
+    'dumpsys',
+    'notification',
+    '--noredact',
+  ])).contains('android.title=String ($title)');
 
   // The launcher intent resumes the existing singleTask activity.
   @override
@@ -193,7 +272,10 @@ class _AndroidDevice implements AppDevice {
 
   // The adb the script set up `adb reverse` with; another adb version would
   // restart the server and drop the mapping.
-  Future<void> _adb(List<String> args, {bool check = true}) => _run(
+  Future<void> _adb(List<String> args, {bool check = true}) =>
+      _adbOutput(args, check: check);
+
+  Future<String> _adbOutput(List<String> args, {bool check = true}) => _run(
     const String.fromEnvironment('HOST_TEST_ADB', defaultValue: 'adb'),
     ['-s', serial, ...args],
     check: check,
@@ -278,8 +360,43 @@ class _IosSimulator implements AppDevice {
   Future<void> kill() => _simctl(['terminate', udid, _appId], check: false);
 
   @override
+  Future<void> endInBackground() async {
+    await sendToBackground();
+    await kill();
+  }
+
+  @override
   Future<void> sendToBackground() =>
       _simctl(['launch', udid, 'com.apple.Preferences']);
+
+  @override
+  Future<void> receivePush(
+    Map<String, Object?> netmera, {
+    required String title,
+    bool mutableContent = false,
+  }) async {
+    final directory = await Directory.systemTemp.createTemp('push');
+    try {
+      final file = File('${directory.path}/push.apns')
+        ..writeAsStringSync(
+          jsonEncode({
+            'aps': {
+              'alert': {'title': title, 'body': 'Body'},
+              if (mutableContent) 'mutable-content': 1,
+            },
+            '_nm': netmera,
+          }),
+        );
+      await _simctl(['push', udid, _appId, file.path]);
+    } finally {
+      await directory.delete(recursive: true);
+    }
+  }
+
+  @override
+  Future<bool> showsNotification(String title) => throw UnsupportedError(
+    'simctl cannot read the notifications a simulator shows',
+  );
 
   // Without --terminate-running-process, simctl only activates a running app.
   @override
@@ -289,7 +406,7 @@ class _IosSimulator implements AppDevice {
       _run('xcrun', ['simctl', ...args], check: check);
 }
 
-Future<void> _run(
+Future<String> _run(
   String executable,
   List<String> args, {
   required bool check,
@@ -303,4 +420,5 @@ Future<void> _run(
       result.exitCode,
     );
   }
+  return (result.stdout as String).trim();
 }
