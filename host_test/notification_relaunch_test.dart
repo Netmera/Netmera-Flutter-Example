@@ -3,11 +3,9 @@ library;
 
 import 'package:flutter_test/flutter_test.dart';
 
+import '../integration_test/support/push_traffic.dart';
 import '../integration_test/support/stub_client.dart';
 import 'support/app_device.dart';
-
-const _pushEnable = 'push/enable';
-const _pushDisable = 'push/disable';
 
 /// Covers the launch traffic and the late push requests the native suites
 /// wait for.
@@ -16,9 +14,6 @@ const _window = Duration(seconds: 8);
 void main() {
   final device = AppDevice.fromEnvironment();
   final stub = StubClient();
-  final skipOnIos = device.isIos
-      ? 'Push permission cannot be granted from the host on iOS'
-      : null;
 
   setUp(() async {
     await device.kill();
@@ -31,15 +26,9 @@ void main() {
     stub.close();
   });
 
-  Future<int> countAfter(int after, String path) async =>
-      (await stub.requests())
-          .skip(after)
-          .where((request) => request.path.contains(path))
-          .length;
-
   Future<void> launchWithPushEnabled() async {
     await device.launch();
-    await stub.waitForRequest(_pushEnable);
+    await stub.waitForRequest(pushEnable);
     await Future<void>.delayed(_window);
     await device.kill();
   }
@@ -58,9 +47,25 @@ void main() {
       await device.bringToForeground();
       await Future<void>.delayed(_window);
 
-      expect(await countAfter(after, _pushEnable), 0);
-      expect(await countAfter(after, _pushDisable), 0);
+      expect(await stub.count(pushEnable, after: after), 0);
+      expect(await stub.count(pushDisable, after: after), 0);
     },
-    skip: skipOnIos,
+  );
+
+  test(
+    'A new base URL sends push/enable exactly once',
+    () async {
+      await launchWithPushEnabled();
+
+      await device.installOver(alternate: true);
+      final after = await stub.requestCount();
+      await device.launch();
+
+      await expectSinglePushRequest(stub, pushEnable, after: after);
+    },
+    skip: device.isIos
+        ? null
+        : '[platform difference] Android sends the push state again on an '
+              'API key change, not on a base URL change',
   );
 }

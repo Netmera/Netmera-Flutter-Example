@@ -105,6 +105,51 @@ void main() {
   }
 
   test(
+    'Session expiry and config version from the session/init response are applied',
+    () async {
+      await stub.stubResponse(_sessionInit, {
+        'cfg': {'v': 3, 'sei': 5},
+      });
+      final launchSid = idsOf(await launchAndWaitForSessionInit())['sid'];
+      await Future<void>.delayed(_settle);
+
+      final after = await stub.requestCount();
+      await device.sendToBackground();
+      await Future<void>.delayed(const Duration(seconds: 8));
+      await device.bringToForeground();
+
+      final newSessionInit = bodyOf(
+        await stub.waitForRequest(_sessionInit, after: after),
+      );
+      expect(idsOf(newSessionInit)['sid'], isNot(launchSid));
+      expect(newSessionInit['cfgV'], 3);
+    },
+  );
+
+  test('A received config version is sent from the next launch on', () async {
+    Future<Object?> configVersionAfterRelaunch([
+      Map<String, Object?>? cfg,
+    ]) async {
+      await device.kill();
+      await stub.stubResponse(_sessionInit, {'cfg': ?cfg});
+      final sessionInit = await launchAndWaitForSessionInit();
+      await Future<void>.delayed(_settle);
+      return sessionInit['cfgV'];
+    }
+
+    await stub.stubResponse(_sessionInit, {
+      'cfg': {'v': 5},
+    });
+    expect((await launchAndWaitForSessionInit())['cfgV'], 0);
+    await Future<void>.delayed(_settle);
+
+    expect(await configVersionAfterRelaunch(), 5);
+    // The launch that receives a newer config still sends the cached version.
+    expect(await configVersionAfterRelaunch({'v': 6}), 5);
+    expect(await configVersionAfterRelaunch(), 6);
+  });
+
+  test(
     'A kill before the session/init response sends full info on the next launch',
     () async {
       await stub.stubStatus(_sessionInit, delay: const Duration(seconds: 15));

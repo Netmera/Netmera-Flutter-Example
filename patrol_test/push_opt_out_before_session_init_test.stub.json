@@ -1,0 +1,4 @@
+{
+  "pathContains": "session/init",
+  "delayMs": 15000
+}
