@@ -7,8 +7,9 @@ import 'dart:io';
 /// requests (e.g. `session/init`) are not lost. Tests read what was received
 /// and set responses through the `/__stub/*` control endpoints.
 ///
-/// On iOS it also delivers pushes to the simulator through `simctl push`,
-/// which tests running inside the app cannot call.
+/// On iOS it also delivers pushes to the simulator through `simctl push` and
+/// changes its location and location permission, which tests running inside
+/// the app cannot do.
 ///
 /// Usage: dart run tool/stub_server.dart [port] [simulator-udid]
 Future<void> main(List<String> args) async {
@@ -56,6 +57,15 @@ Future<void> main(List<String> args) async {
         }
         await _pushToSimulator(simulator, body);
         response.write('{}');
+      } else if (path == '/__stub/location' && request.method == 'POST') {
+        if (simulator == null) {
+          throw StateError('Location is changed only on an iOS simulator');
+        }
+        await _setSimulatorLocation(
+          simulator,
+          jsonDecode(body) as Map<String, dynamic>,
+        );
+        response.write('{}');
       } else {
         final headers = <String, String>{};
         request.headers.forEach(
@@ -77,8 +87,14 @@ Future<void> main(List<String> args) async {
         if (stubbed != null) {
           await Future<void>.delayed(stubbed.delay);
           response.statusCode = stubbed.status;
+          response.write(stubbed.body);
+        } else if (path.endsWith('.png')) {
+          response
+            ..headers.contentType = ContentType('image', 'png')
+            ..add(_png);
+        } else {
+          response.write('{}');
         }
-        response.write(stubbed?.body ?? '{}');
       }
     } catch (error) {
       stderr.writeln('Stub server could not handle ${request.uri}: $error');
@@ -112,6 +128,39 @@ Future<void> _pushToSimulator(String udid, String payload) async {
     await directory.delete(recursive: true);
   }
 }
+
+/// [location] carries `latitude` and `longitude`, and `always: true` to grant
+/// the Always permission as Settings would while the app runs.
+Future<void> _setSimulatorLocation(
+  String udid,
+  Map<String, dynamic> location,
+) async {
+  Future<void> simctl(List<String> args) async {
+    final result = await Process.run('xcrun', ['simctl', ...args]);
+    if (result.exitCode != 0) throw StateError('${result.stderr}');
+  }
+
+  await simctl([
+    'location',
+    udid,
+    'set',
+    '${location['latitude']},${location['longitude']}',
+  ]);
+  if (location['always'] == true) {
+    await simctl([
+      'privacy',
+      udid,
+      'grant',
+      'location-always',
+      'com.netmera.demo.flutter',
+    ]);
+  }
+}
+
+/// A 1x1 PNG, served for push media such as slider images.
+final _png = base64Decode(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
+);
 
 class _StubResponse {
   const _StubResponse({

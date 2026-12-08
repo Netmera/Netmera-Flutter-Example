@@ -65,6 +65,7 @@ void main() {
     );
 
     await stub.waitForRequest('/e2e-web-view', after: after);
+    await closeWebView($);
   });
 
   patrolTest('A template push shows the template from the app config', (
@@ -82,5 +83,6 @@ void main() {
     );
 
     await stub.waitForRequest('/e2e-template-image', after: after);
+    await closeWebView($);
   });
 }

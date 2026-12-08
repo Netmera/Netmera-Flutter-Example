@@ -1,0 +1,4 @@
+{
+  "pathContains": "session/init",
+  "body": {"cfg": {"v": 1, "sei": 1}}
+}

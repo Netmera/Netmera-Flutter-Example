@@ -1,6 +1,8 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
 import 'package:netmera_flutter_sdk/Netmera.dart';
 import 'package:patrol/patrol.dart';
 
@@ -58,5 +60,31 @@ Future<void> openPush(
     Selector(textContains: title),
     timeout: const Duration(seconds: 10),
   );
+  // The web view covers the app, which draws no frames to pump until
+  // [closeWebView] closes it.
+  if (Platform.isAndroid && action['at'] == webViewAction) return;
   await pumpFor($.tester, const Duration(seconds: 2));
+}
+
+/// Closes the web view a push opened on Android, so the app draws frames
+/// again and the test can finish. Back does nothing while the page is still
+/// loading (seen on the emulator), so it is pressed until the app is in front
+/// again. (Querying the web view itself through UiAutomator hangs while it
+/// loads.)
+Future<void> closeWebView(PatrolIntegrationTester $) async {
+  if (!Platform.isAndroid) return;
+  bool resumed() =>
+      WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed;
+  for (var press = 0; press < 10; press++) {
+    await $.platform.android.pressBack();
+    // Checked often, so no extra Back reaches the app once it is in front.
+    for (var check = 0; check < 10 && !resumed(); check++) {
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    }
+    if (resumed()) {
+      await pumpFor($.tester, const Duration(seconds: 2));
+      return;
+    }
+  }
+  fail('The web view did not close');
 }
