@@ -16,6 +16,8 @@
 		1498D2341E8E89220040F4C2 /* GeneratedPluginRegistrant.m in Sources */ = {isa = PBXBuildFile; fileRef = 1498D2331E8E89220040F4C2 /* GeneratedPluginRegistrant.m */; };
 		3529900B54420FFFB16D29DD /* FlutterGeneratedPluginSwiftPackage in Frameworks */ = {isa = PBXBuildFile; productRef = D00EBE4E3B391E8563B6638E /* FlutterGeneratedPluginSwiftPackage */; };
 		3B3967161E833CAA004F5970 /* AppFrameworkInfo.plist in Resources */ = {isa = PBXBuildFile; fileRef = 3B3967151E833CAA004F5970 /* AppFrameworkInfo.plist */; };
+		63B956A3F2ED74B6E6C6E9A5 /* PushHistoryStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 83F319B1D99202CE6FFE844B /* PushHistoryStore.swift */; };
+		67742E7959D9FA3006A4E72E /* PushHistoryStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 83F319B1D99202CE6FFE844B /* PushHistoryStore.swift */; };
 		74858FAF1ED2DC5600515810 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 74858FAE1ED2DC5600515810 /* AppDelegate.swift */; };
 		78A318202AECB46A00862997 /* FlutterGeneratedPluginSwiftPackage in Frameworks */ = {isa = PBXBuildFile; productRef = 78A3181F2AECB46A00862997 /* FlutterGeneratedPluginSwiftPackage */; };
 		97C146FC1CF9000F007C117D /* Main.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 97C146FA1CF9000F007C117D /* Main.storyboard */; };
@@ -33,6 +35,7 @@
 		C98627D22F4C823200D460A2 /* NetmeraEnvironment.swift in Sources */ = {isa = PBXBuildFile; fileRef = C98627D02F4C823200D460A2 /* NetmeraEnvironment.swift */; };
 		C98627D32F4C823200D460A2 /* NetmeraConfigProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = C98627D12F4C823200D460A2 /* NetmeraConfigProvider.swift */; };
 		C98629282F4C845400D460A2 /* NotificationService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0DD1706528808F7400B85E5C /* NotificationService.swift */; };
+		F671A443E7CFDE61EEA25D1E /* PushHistoryBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 007B1550C54859839C90A394 /* PushHistoryBridge.swift */; };
 		FD7573D806DE3F6CE180832A /* RunnerUITests.m in Sources */ = {isa = PBXBuildFile; fileRef = 1B423590F366ADC2F3F4F129 /* RunnerUITests.m */; };
 /* End PBXBuildFile section */
 
@@ -86,6 +89,7 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		007B1550C54859839C90A394 /* PushHistoryBridge.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PushHistoryBridge.swift; sourceTree = "<group>"; };
 		0DD1706328808F7400B85E5C /* NetmeraFlutterNotificationServiceExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = NetmeraFlutterNotificationServiceExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		0DD1706528808F7400B85E5C /* NotificationService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationService.swift; sourceTree = "<group>"; };
 		0DD1706728808F7400B85E5C /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
@@ -106,6 +110,7 @@
 		74858FAE1ED2DC5600515810 /* AppDelegate.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
 		78E0A7A72DC9AD7400C4905E /* FlutterGeneratedPluginSwiftPackage */ = {isa = PBXFileReference; lastKnownFileType = wrapper; name = FlutterGeneratedPluginSwiftPackage; path = Flutter/ephemeral/Packages/FlutterGeneratedPluginSwiftPackage; sourceTree = "<group>"; };
 		7AFA3C8E1D35360C0083082E /* Release.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; name = Release.xcconfig; path = Flutter/Release.xcconfig; sourceTree = "<group>"; };
+		83F319B1D99202CE6FFE844B /* PushHistoryStore.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PushHistoryStore.swift; sourceTree = "<group>"; };
 		8812D91F27BA095ADE8CACC6 /* RunnerUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = RunnerUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		9740EEB21CF90195004384FC /* Debug.xcconfig */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.xcconfig; name = Debug.xcconfig; path = Flutter/Debug.xcconfig; sourceTree = "<group>"; };
 		9740EEB31CF90195004384FC /* Generated.xcconfig */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.xcconfig; name = Generated.xcconfig; path = Flutter/Generated.xcconfig; sourceTree = "<group>"; };
@@ -193,6 +198,16 @@
 			path = RunnerUITests;
 			sourceTree = "<group>";
 		};
+		62B6838086898076463E7CFD /* PushHistory */ = {
+			isa = PBXGroup;
+			children = (
+				83F319B1D99202CE6FFE844B /* PushHistoryStore.swift */,
+				007B1550C54859839C90A394 /* PushHistoryBridge.swift */,
+			);
+			name = PushHistory;
+			path = PushHistory;
+			sourceTree = "<group>";
+		};
 		7180AC2EAFA1F3514743BDB3 /* Frameworks */ = {
 			isa = PBXGroup;
 			children = (
@@ -254,6 +269,7 @@
 				C98627CF2F4C823200D460A2 /* Config */,
 				74858FAE1ED2DC5600515810 /* AppDelegate.swift */,
 				74858FAD1ED2DC5600515810 /* Runner-Bridging-Header.h */,
+				62B6838086898076463E7CFD /* PushHistory */,
 			);
 			path = Runner;
 			sourceTree = "<group>";
@@ -519,6 +535,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				C98629282F4C845400D460A2 /* NotificationService.swift in Sources */,
+				67742E7959D9FA3006A4E72E /* PushHistoryStore.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -540,6 +557,8 @@
 				C986264A2F4C7D9900D460A2 /* NotificationService.swift in Sources */,
 				C986264B2F4C7E5300D460A2 /* NotificationViewController.swift in Sources */,
 				1498D2341E8E89220040F4C2 /* GeneratedPluginRegistrant.m in Sources */,
+				63B956A3F2ED74B6E6C6E9A5 /* PushHistoryStore.swift in Sources */,
+				F671A443E7CFDE61EEA25D1E /* PushHistoryBridge.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
