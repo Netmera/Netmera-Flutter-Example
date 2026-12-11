@@ -81,6 +81,18 @@ class StubClient {
   Future<void> pushToSimulator(Map<String, Object?> payload) =>
       _post('/__stub/push', payload);
 
+  /// Sets the iOS simulator's location; [always] also grants the Always
+  /// location permission, as Settings would while the app runs.
+  Future<void> setSimulatorLocation(
+    double latitude,
+    double longitude, {
+    bool always = false,
+  }) => _post('/__stub/location', {
+    'latitude': latitude,
+    'longitude': longitude,
+    'always': always,
+  });
+
   /// Removes stubbed responses but keeps the recorded requests.
   Future<void> clearResponses() async => _expectOk(
     await (await _http.deleteUrl(_uri('/__stub/responses'))).close(),

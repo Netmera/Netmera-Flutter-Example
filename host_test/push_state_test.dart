@@ -153,22 +153,78 @@ void main() {
     );
   });
 
+  /// Background and foreground without a relaunch.
+  Future<void> backgroundAndForeground() async {
+    await device.sendToBackground();
+    await Future<void>.delayed(_backgroundStay);
+    await device.bringToForeground();
+  }
+
+  /// [backgroundAndForeground]; returns once the app open reached the stub.
+  Future<void> foregroundAgain() async {
+    final after = await stub.requestCount();
+    await backgroundAndForeground();
+    await stub.waitForEvent(appOpen, after: after);
+  }
+
+  /// Fresh install whose launch-time push/enable gets [status]; returns once
+  /// the push traffic has settled.
+  Future<void> launchWithPushEnableFailing(int status) async {
+    await stub.stubStatus(pushEnable, status: status);
+    await device.launch();
+    await stub.waitForRequest(pushEnable);
+    await settlePushTraffic(stub);
+  }
+
   test(
     'a push/enable rejected with 403 is not resent in the same launch after the backend recovers',
     () async {
-      await stub.stubStatus(pushEnable, status: HttpStatus.forbidden);
-      await device.launch();
-      await stub.waitForRequest(pushEnable);
-      await settlePushTraffic(stub);
+      await launchWithPushEnableFailing(HttpStatus.forbidden);
       await stub.stubStatus(pushEnable);
       final after = await stub.requestCount();
 
-      await device.sendToBackground();
-      await Future<void>.delayed(_backgroundStay);
-      await device.bringToForeground();
-      await stub.waitForEvent(appOpen, after: after);
+      await foregroundAgain();
 
       await stub.expectNoRequest(pushEnable, after: after, window: quietWindow);
+    },
+  );
+
+  test(
+    'a push/enable rejected with 400 is not resent in the same launch but once after a relaunch',
+    () async {
+      await launchWithPushEnableFailing(HttpStatus.badRequest);
+      final rejected = await stub.requestCount();
+
+      await foregroundAgain();
+      await foregroundAgain();
+      await stub.expectNoRequest(
+        pushEnable,
+        after: rejected,
+        window: quietWindow,
+      );
+
+      await stub.stubStatus(pushEnable);
+      await expectSinglePushRequest(
+        stub,
+        pushEnable,
+        after: await relaunchWithConfig(),
+      );
+    },
+  );
+
+  test(
+    'a push/enable failed with 500 is sent again on the next launch and then no more',
+    () async {
+      await launchWithPushEnableFailing(HttpStatus.internalServerError);
+
+      await stub.stubStatus(pushEnable);
+      await expectSinglePushRequest(
+        stub,
+        pushEnable,
+        after: await relaunchWithConfig(),
+      );
+
+      await expectNoPushRequest(stub, after: await relaunchWithConfig());
     },
   );
 }

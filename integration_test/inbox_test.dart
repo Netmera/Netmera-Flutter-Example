@@ -44,6 +44,31 @@ const _generalPreference = {
   ],
 };
 
+/// An `inbox/categoryCount` entry with 3 unread messages. The iOS backend
+/// leaves out the last message (`msg`) as the native suites do; the Android
+/// SDK needs it.
+Map<String, Object> _categoryWithUnread(String name) => {
+  'ct': name,
+  'st': {'$_unread': 3},
+  if (!Platform.isIOS) 'msg': {'sts': 0, 'prms': <String, Object>{}},
+};
+
+/// The number of [path] requests after [after], once it stops changing.
+Future<int> _settledCount(
+  StubClient stub,
+  String path, {
+  required int after,
+}) async {
+  var count = await stub.count(path, after: after);
+  for (var attempt = 0; attempt < 10; attempt++) {
+    await Future<void>.delayed(const Duration(seconds: 2));
+    final next = await stub.count(path, after: after);
+    if (next == count) return count;
+    count = next;
+  }
+  fail('$path kept being requested: $count requests');
+}
+
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
@@ -182,6 +207,57 @@ void main() {
     expect(body['ps'], 10);
     expect(body['ie'], isTrue);
   });
+
+  testWidgets(
+    'A category with unread messages shows the count on its chip',
+    (tester) async {
+      await stub.stubResponse('inbox/categoryCount', {
+        'cnt': [_categoryWithUnread('General')],
+      });
+      await openInbox(tester);
+
+      await pumpUntilFound(tester, find.text('General · 3'));
+    },
+    // [bridge bug] NetmeraCategory.fromJson decodes the last message without
+    // a null check, so on iOS a category without one fails fetchCategory.
+    skip: Platform.isIOS,
+  );
+
+  testWidgets(
+    'Category summary paging stops once a page brings no new category',
+    (tester) async {
+      // A full page with a next page id; the next page repeats it.
+      await stub.stubResponse('inbox/categoryCount', {
+        'prms': {'nId': 1},
+        'cnt': [
+          for (var i = 0; i < 10; i++) _categoryWithUnread('Category $i'),
+        ],
+      });
+      final after = await stub.requestCount();
+      await openInbox(tester);
+      await stub.waitForRequest('inbox/categoryCount', after: after);
+
+      final pages = await _settledCount(
+        stub,
+        'inbox/categoryCount',
+        after: after,
+      );
+      expect(pages, inInclusiveRange(2, 4));
+      await pumpUntilFound(tester, find.text('Category 0 · 3'));
+      await tester.scrollUntilVisible(
+        find.text('Category 9 · 3'),
+        200,
+        scrollable: find.byWidgetPredicate(
+          (widget) =>
+              widget is Scrollable &&
+              widget.axisDirection == AxisDirection.right,
+        ),
+      );
+    },
+    // [bridge bug] NetmeraCategory.fromJson decodes the last message without
+    // a null check, so on iOS a category without one fails fetchCategory.
+    skip: Platform.isIOS,
+  );
 
   testWidgets(
     'Show deleted messages asks the category summary for every status',

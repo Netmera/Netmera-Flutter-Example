@@ -115,11 +115,14 @@ Future<void> grantNotifications(PatrolIntegrationTester $) async {
   await foreground($);
 }
 
-Future<void> foreground(PatrolIntegrationTester $) async {
+/// Without a stay in the background Android may not see the app leave the
+/// foreground (android-demo stays 1 s).
+Future<void> foreground(
+  PatrolIntegrationTester $, {
+  Duration stay = const Duration(seconds: 1),
+}) async {
   await $.platform.mobile.pressHome();
-  // Without a stay in the background Android may not see the app leave the
-  // foreground (android-demo stays 1 s).
-  await Future<void>.delayed(const Duration(seconds: 1));
+  await Future<void>.delayed(stay);
   await $.platform.mobile.openApp();
   await pumpFor($.tester, const Duration(seconds: 2));
 }
