@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:huawei_push/huawei_push.dart' as hms;
 import 'package:netmera_flutter_example/example_push_token.dart';
 import 'package:netmera_flutter_example/app/home_page.dart';
+import 'package:netmera_flutter_example/features/push_history/push_history_channel.dart';
 import 'package:netmera_flutter_example/ui/app_theme.dart';
 import 'package:netmera_flutter_example/ui/feedback.dart';
 import 'package:netmera_flutter_sdk/Netmera.dart';
@@ -61,10 +62,12 @@ Future<void> initPushCallbacks() async {
     },
     onPushReceive: (NetmeraPushObject push) async {
       debugPrint("onPushReceive: ${getPushObjectString(push)}");
+      if (Platform.isIOS) PushHistoryChannel.instance.recordDidReceive(push);
       emitPushEvent('onPushReceive', mapPushObject(push));
     },
     onPushOpen: (NetmeraPushObject push) async {
       debugPrint("onPushOpen: ${getPushObjectString(push)}");
+      if (Platform.isIOS) PushHistoryChannel.instance.recordDidOpen(push);
       emitPushEvent('onPushOpen', mapPushObject(push));
     },
     onPushDismiss: (NetmeraPushObject push) async {

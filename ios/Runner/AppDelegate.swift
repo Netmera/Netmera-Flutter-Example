@@ -27,6 +27,7 @@ import NetmeraNotification
     
     func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
       GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
+      PushHistoryBridge.shared.attach(to: engineBridge.applicationRegistrar.messenger())
     }
     
     // Add it if you are using Firebase.
@@ -36,11 +37,30 @@ import NetmeraNotification
       willPresent notification: UNNotification,
       withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void
     ) {
+        PushHistoryBridge.shared.record(notification, source: .willPresent)
         if #available(iOS 14, *) {
           completionHandler([.banner, .list, .badge, .sound])
         } else {
           completionHandler([.alert, .badge, .sound])
         }
+    }
+
+    override func userNotificationCenter(
+      _ center: UNUserNotificationCenter,
+      didReceive response: UNNotificationResponse,
+      withCompletionHandler completionHandler: @escaping () -> Void
+    ) {
+        PushHistoryBridge.shared.record(response.notification, source: .didReceiveResponse)
+        super.userNotificationCenter(center, didReceive: response, withCompletionHandler: completionHandler)
+    }
+
+    override func application(
+      _ application: UIApplication,
+      didReceiveRemoteNotification userInfo: [AnyHashable: Any],
+      fetchCompletionHandler completionHandler: @escaping (UIBackgroundFetchResult) -> Void
+    ) {
+        PushHistoryBridge.shared.record(userInfo: userInfo, source: .remoteNotification)
+        super.application(application, didReceiveRemoteNotification: userInfo, fetchCompletionHandler: completionHandler)
     }
     
     private func initializeNetmera() {
