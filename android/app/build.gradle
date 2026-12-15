@@ -102,5 +102,7 @@ flutter {
 dependencies {
     implementation 'androidx.core:core-ktx:1.7.0'
     implementation 'com.android.support:multidex:1.0.3'
+    // Provided at runtime by netmera_flutter_sdk; keep in sync with its netmeraAndroidVersion.
+    compileOnly "com.netmera:nmcore:4.28.0"
     androidTestUtil "androidx.test:orchestrator:1.5.1"
 }

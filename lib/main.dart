@@ -127,6 +127,12 @@ Future<void> initFirebase() async {
   forwardFcmToken();
 
   FirebaseMessaging.onMessage.listen((RemoteMessage message) {
+    if (Platform.isAndroid) {
+      PushHistoryChannel.instance.recordRemoteMessage(
+        message.data.map((k, v) => MapEntry(k, '$v')),
+        'fcm',
+      );
+    }
     if (Netmera.isNetmeraRemoteMessage(message.data)) {
       Netmera.onNetmeraFirebasePushMessageReceived(message.from, message.data);
     }
@@ -140,6 +146,7 @@ Future<void> initHMSPush() async {
 
   hms.Push.onMessageReceivedStream.listen((hms.RemoteMessage remoteMessage) {
     Map<String, String> map = remoteMessage.dataOfMap ?? {};
+    PushHistoryChannel.instance.recordRemoteMessage(map, 'hms');
     if (Netmera.isNetmeraRemoteMessage(map)) {
       Netmera.onNetmeraHuaweiPushMessageReceived(remoteMessage.from, map);
     }
