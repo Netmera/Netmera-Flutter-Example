@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:flutter/material.dart';
 import 'package:netmera_flutter_example/features/in_app/in_app_messages_page.dart';
 import 'package:netmera_flutter_example/features/push_history/push_history_page.dart';
@@ -98,16 +96,15 @@ class _NotificationPageState extends State<NotificationPage> {
           onTap: () =>
               pushPage(context, const InAppMessagesPage(), 'In-App Messages'),
         ),
-        if (Platform.isIOS)
-          MenuRow(
-            key: const ValueKey('notification.pushHistory'),
-            title: 'Push History',
-            subtitle: 'Every received push and the hooks that observed it.',
-            onTap: () => Navigator.push(
-              context,
-              MaterialPageRoute<void>(builder: (_) => const PushHistoryPage()),
-            ),
+        MenuRow(
+          key: const ValueKey('notification.pushHistory'),
+          title: 'Push History',
+          subtitle: 'Every received push and the hooks that observed it.',
+          onTap: () => Navigator.push(
+            context,
+            MaterialPageRoute<void>(builder: (_) => const PushHistoryPage()),
           ),
+        ),
       ],
     );
   }

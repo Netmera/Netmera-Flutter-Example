@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -117,7 +118,7 @@ class _PushHistoryPageState extends State<PushHistoryPage>
     'Saved from: ${entry.savedFrom}',
     'Payload from: ${entry.payloadSource}',
     'Key: ${entry.contentKey}',
-    'Request ID: ${entry.requestIdentifier ?? '-'}',
+    if (Platform.isIOS) 'Request ID: ${entry.requestIdentifier ?? '-'}',
     'Observations:',
     for (final o in entry.observations)
       '- ${_formatTime(o.time)} · ${o.source} · app: ${o.appState}',
@@ -171,7 +172,8 @@ class _PushHistoryPageState extends State<PushHistoryPage>
 
   Widget _row(PushHistoryEntry entry) {
     final state = entry.receivedInForeground ? 'Foreground' : 'Background';
-    final opened = entry.wasOpened ? ' · Opened' : '';
+    final opened =
+        '${entry.wasOpened ? ' · Opened' : ''}${entry.wasDismissed ? ' · Dismissed' : ''}';
     final text = [entry.title, entry.body].whereType<String>().join(' — ');
     final preview = entry.payloadJSON.length > _previewLength
         ? '${entry.payloadJSON.substring(0, _previewLength)}…'
