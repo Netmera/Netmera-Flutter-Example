@@ -8,6 +8,7 @@ SCHEME                = "Runner"
 BETA_DIR              = File.join(FASTLANE_DIR, "beta")
 API_KEY_PATH          = File.join(FASTLANE_DIR, "Netmera_Auth_Key.p8")
 BUNDLE_ID             = "com.netmera.demo.flutter"
+DERIVED_DATA_DIR      = File.join(ROOT, "build/ios_derived_data")
 ANDROID_DIR           = File.join(ROOT, "android")
 ANDROID_GRADLE        = File.join(ROOT, "android/app/build.gradle")
 # android/build.gradle sets rootProject.buildDir = '../build', so Gradle outputs land under
@@ -63,6 +64,7 @@ def build_ipa
     output_directory: BETA_DIR,
     output_name: "NetmeraFlutterExample.ipa",
     configuration: "Release",
+    derived_data_path: DERIVED_DATA_DIR,
     export_options: {
       method: "app-store",
       signingStyle: "manual",
@@ -72,6 +74,13 @@ def build_ipa
         "#{BUNDLE_ID}.nce"  => "match AppStore #{BUNDLE_ID}.nce"
       }
     }
+  )
+end
+
+def upload_dsyms
+  upload_symbols_to_crashlytics(
+    gsp_path: File.join(ROOT, "ios/Runner/GoogleService-Info.plist"),
+    binary_path: File.join(DERIVED_DATA_DIR, "SourcePackages/checkouts/firebase-ios-sdk/Crashlytics/upload-symbols")
   )
 end
 
@@ -94,6 +103,7 @@ platform :ios do
     increment_version_number(version_number: version[:semver], xcodeproj: PROJECT)
     increment_build_number(build_number: version[:build], xcodeproj: PROJECT)
     build_ipa
+    upload_dsyms
     upload_to_testflight(
       api_key: api_key,
       ipa: File.join(BETA_DIR, "NetmeraFlutterExample.ipa"),
