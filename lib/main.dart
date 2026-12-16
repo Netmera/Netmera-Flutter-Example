@@ -2,6 +2,7 @@
 /// Copyright (c) 2022 Inomera Research.
 ///
 import 'dart:io';
+import 'dart:ui';
 
 import 'package:app_links/app_links.dart';
 import 'package:flutter/material.dart';
@@ -14,6 +15,7 @@ import 'package:netmera_flutter_example/ui/feedback.dart';
 import 'package:netmera_flutter_sdk/Netmera.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'package:netmera_flutter_sdk/NetmeraPushLifecycleCallbacks.dart';
 import 'package:netmera_flutter_sdk/NetmeraPushObject.dart';
 import 'package:netmera_flutter_sdk/NetmeraInteractiveAction.dart';
@@ -47,6 +49,13 @@ void backgroundMessageCallback(hms.RemoteMessage remoteMessage) async {
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
+  await Firebase.initializeApp();
+  FlutterError.onError = FirebaseCrashlytics.instance.recordFlutterFatalError;
+  PlatformDispatcher.instance.onError = (error, stack) {
+    FirebaseCrashlytics.instance.recordError(error, stack, fatal: true);
+    return true;
+  };
 
   FirebaseMessaging.onBackgroundMessage(_firebaseMessagingBackgroundHandler);
   NetmeraPushLifecycleCallbacks.setBackgroundMessageHandler(_onPushReceiveBackgroundHandler);
